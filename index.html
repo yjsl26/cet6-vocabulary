@@ -113,11 +113,11 @@ draw();
   }
   async function phonetics(text){
     const tokens=text.toLowerCase().match(/[a-z]+(?:['’][a-z]+)*/g)||[];
-    if(tokens.length>1&&tokens.every(word=>cache.has(word))){return '逐词音标 /'+tokens.map(word=>cleanIPA(cache.get(word))).join(' ')+'/';}
-    const exact=await lookup(text);if(exact)return '音标 '+exact;
+    if(tokens.length>1&&tokens.every(word=>cache.has(word))){return '/'+tokens.map(word=>cleanIPA(cache.get(word))).join(' ')+'/';}
+    const exact=await lookup(text);if(exact)return exact;
     if(tokens.length>1&&tokens.length<=20){
       const values=await Promise.all(tokens.map(lookup));
-      if(values.every(Boolean))return '逐词音标 /'+values.map(cleanIPA).join(' ')+'/';
+      if(values.every(Boolean))return '/'+values.map(cleanIPA).join(' ')+'/';
     }
     return '暂未查到完整音标';
   }
