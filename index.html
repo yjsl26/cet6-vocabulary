@@ -1,8 +1,10 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#f5f7fb"><title>CET-6 六级翻译 · 4000词固定版</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#192337;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:640px;margin:0 auto;padding:20px 16px 40px}h1{font-size:23px;margin:0 0 8px}p{color:#6c7586;font-size:13px;line-height:1.6}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.pill{border-radius:30px;background:#e4ecfa;padding:7px 12px;font-size:12px;color:#244b89}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}button,select,input,.filelabel{font:inherit;min-height:46px;border-radius:12px;border:1px solid #cbd5e5;background:white;padding:10px;color:#192337}button{cursor:pointer}button:active{transform:scale(.99)}button.primary{background:#1e5bc7;color:white;border-color:#1e5bc7}button:disabled{opacity:.35}input[type=number]{width:100%}.card{background:white;border:1px solid #e2e7f1;border-radius:22px;min-height:290px;padding:25px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;box-shadow:0 8px 30px #27365b0b;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}.en{font-size:clamp(24px,5.8vw,34px);font-weight:700;text-align:center;overflow-wrap:anywhere}.zh{font-size:clamp(20px,5vw,26px);text-align:center;color:#2259a4}.line{height:1px;background:#e1e7f1;width:65%}.hint{font-size:13px;color:#8390a2}.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.ratings{display:grid;grid-template-columns:1fr 1fr;gap:10px}.status{font-size:13px;color:#697688;margin:14px 0;text-align:center}.footer{margin-top:20px;border-top:1px solid #dce2ec;padding-top:16px}.footer button{font-size:13px}.small{font-size:12px;color:#6b7280}.hidden{display:none!important}.tools label{display:flex;align-items:center;gap:7px;font-size:13px}#search{grid-column:1/-1}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{flex:1}.error{color:#b42318}
+.notebook-tabs{display:flex;gap:8px;margin:16px 0 8px}.notebook-tabs button{flex:1;font-weight:600}#notebookNotice{min-height:22px;margin:8px 0;font-size:13px;color:#2259a4}
 </style></head><body><main><div class="top"><h1>CET-6 翻译词库 · 4000词</h1><span class="pill" id="count">词库</span></div><p>一次性完整背诵版 · 英文始终在上，点击卡片在下方显示中文 · 支持离线使用（须通过可运行脚本的网页环境打开）</p>
-<div class="tools"><select id="mode" aria-label="背诵范围"><option value="all">全部词汇</option><option value="unknown">不认识的词</option><option value="unseen">未标记的词</option><option value="known">认识的词</option></select><button id="random">随机一词</button><input id="search" type="search" placeholder="搜索英文或中文，按回车跳转"><input id="jump" type="number" min="1" placeholder="跳转至第几词"><button id="go">跳转</button></div>
+<nav class="notebook-tabs" aria-label="词库与生词本"><button id="allWords" class="primary" aria-pressed="true">全部词汇</button><button id="notebook" aria-pressed="false">生词本（0）</button></nav><p id="notebookNotice" role="status" aria-live="polite">点击“不认识”自动加入生词本，之后可在这里集中复习。</p>
+<div class="tools"><select id="mode" aria-label="背诵范围"><option value="all">全部词汇</option><option value="unknown">生词本 · 不认识的词</option><option value="unseen">未标记的词</option><option value="known">认识的词</option></select><button id="random">随机一词</button><input id="search" type="search" placeholder="搜索英文或中文，按回车跳转"><input id="jump" type="number" min="1" placeholder="跳转至第几词"><button id="go">跳转</button></div>
 <div class="status" id="status">正在载入词汇…</div>
 <div class="card" id="card" role="button" tabindex="0" aria-label="点击显示或隐藏中文"><div class="en" id="en">正在载入…</div><div class="line hidden" id="line"></div><div class="zh hidden" id="zh"></div><div class="hint" id="hint">点击显示中文词义</div></div>
 <div class="nav"><button id="prev">← 上一个单词</button><button class="primary" id="next">下一个单词 →</button></div>
@@ -16,14 +18,50 @@ let state={index:0,ratings:{}},visible=false,indices=[];
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object'){state.index=Number.isInteger(saved.index)?saved.index:0;state.ratings=saved.ratings&&typeof saved.ratings==='object'?saved.ratings:{};}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 function refreshPool(){const mode=$('mode').value;indices=data.map((_,i)=>i).filter(i=>mode==='all'||(mode==='unknown'&&state.ratings[i]==='miss')||(mode==='known'&&state.ratings[i]==='know')||(mode==='unseen'&&!state.ratings[i]));}
-function draw(){refreshPool();if(!indices.length){$('en').textContent='当前范围没有单词';$('zh').textContent='';$('zh').classList.add('hidden');$('line').classList.add('hidden');$('hint').textContent='切换范围继续背诵';$('status').textContent='0 个词';return;}if(!indices.includes(state.index))state.index=indices[0];const w=data[state.index];$('en').textContent=w.en;$('zh').textContent=w.zh;$('zh').classList.toggle('hidden',!visible);$('line').classList.toggle('hidden',!visible);$('hint').textContent=visible?'点击隐藏中文':'点击显示中文词义';$('status').textContent=`第 ${state.index+1} / ${data.length} 词 · 当前范围 ${indices.indexOf(state.index)+1} / ${indices.length}`;$('count').textContent=`${data.length}词`;const n=Object.values(state.ratings);$('stats').textContent=`已标记 ${n.length} 词 · 认识 ${n.filter(x=>x==='know').length} · 不认识 ${n.filter(x=>x==='miss').length} · 未标记 ${data.length-n.length}`;$('prev').disabled=indices.indexOf(state.index)<=0;$('next').disabled=indices.indexOf(state.index)>=indices.length-1;save();}
+function draw(){
+refreshPool();
+const mode=$('mode').value;
+const n=Object.values(state.ratings),misses=n.filter(x=>x==='miss').length;
+$('count').textContent=`${data.length}词`;
+$('notebook').textContent=`生词本（${misses}）`;
+$('notebook').setAttribute('aria-pressed',String(mode==='unknown'));
+$('allWords').setAttribute('aria-pressed',String(mode==='all'));
+$('notebook').classList.toggle('primary',mode==='unknown');
+$('allWords').classList.toggle('primary',mode==='all');
+$('know').textContent=mode==='unknown'?'✓ 已掌握，移出生词本':'✓ 认识';
+$('stats').textContent=`已标记 ${n.length} 词 · 认识 ${n.filter(x=>x==='know').length} · 生词本 ${misses} · 未标记 ${data.length-n.length}`;
+for(const id of ['miss','know','random'])$(id).disabled=!indices.length;
+if(!indices.length){
+  $('en').textContent=mode==='unknown'?'生词本还没有生词':'当前范围没有单词';
+  $('zh').textContent='';$('zh').classList.add('hidden');$('line').classList.add('hidden');
+  $('hint').textContent=mode==='unknown'?'在全部词汇中点击“不认识”即可收录':'切换范围继续背诵';
+  $('status').textContent=mode==='unknown'?'生词本 · 0 个词':'0 个词';
+  $('prev').disabled=true;$('next').disabled=true;save();return;
+}
+if(!indices.includes(state.index))state.index=indices[0];
+const w=data[state.index];$('en').textContent=w.en;$('zh').textContent=w.zh;
+$('zh').classList.toggle('hidden',!visible);$('line').classList.toggle('hidden',!visible);
+$('hint').textContent=visible?'点击隐藏中文':'点击显示中文词义';
+$('status').textContent=`${mode==='unknown'?'生词本复习 · ':''}第 ${state.index+1} / ${data.length} 词 · 当前范围 ${indices.indexOf(state.index)+1} / ${indices.length}`;
+$('prev').disabled=indices.indexOf(state.index)<=0;$('next').disabled=indices.indexOf(state.index)>=indices.length-1;save();
+}
 function flip(){if(!indices.length)return;visible=!visible;draw();}
 function step(delta){if(!indices.length)return;let pos=indices.indexOf(state.index)+delta;if(pos<0||pos>=indices.length)return;state.index=indices[pos];visible=false;draw();}
 $('card').addEventListener('click',flip);$('card').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();}});
 $('prev').addEventListener('click',()=>step(-1));$('next').addEventListener('click',()=>step(1));
-function mark(x){if(!indices.length)return;const old=state.index;state.ratings[old]=x;save();refreshPool();if($('mode').value==='all'){step(1);}else{const next=indices.find(i=>i>old);state.index=next===undefined?(indices[0]??old):next;visible=false;draw();}}
+function mark(x){
+if(!indices.length)return;
+const old=state.index;state.ratings[old]=x;refreshPool();
+const next=indices.find(i=>i>old);
+state.index=next===undefined?(indices.includes(old)?old:(indices[0]??old)):next;
+visible=false;draw();
+$('notebookNotice').textContent=x==='miss'?'已加入生词本，可点击上方“生词本”复习。':'已标记为认识；若在生词本中，已移出。';
+}
+function openRange(mode){$('mode').value=mode;visible=false;draw();$('notebookNotice').textContent=mode==='unknown'?'这里是你标记“不认识”的词；掌握后点“已掌握，移出生词本”。':'点击“不认识”自动加入生词本，之后可在这里集中复习。';}
+$('notebook').addEventListener('click',()=>openRange('unknown'));
+$('allWords').addEventListener('click',()=>openRange('all'));
 $('know').addEventListener('click',()=>mark('know'));$('miss').addEventListener('click',()=>mark('miss'));
-$('mode').addEventListener('change',()=>{visible=false;draw();});
+$('mode').addEventListener('change',()=>openRange($('mode').value));
 $('random').addEventListener('click',()=>{refreshPool();if(!indices.length)return;state.index=indices[Math.floor(Math.random()*indices.length)];visible=false;draw();});
 $('go').addEventListener('click',()=>{const n=Number($('jump').value);if(Number.isInteger(n)&&n>=1&&n<=data.length){$('mode').value='all';state.index=n-1;visible=false;draw();}else alert(`请输入1到${data.length}的词序号`);});
 $('search').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const q=$('search').value.trim().toLowerCase();if(!q)return;const i=data.findIndex(x=>x.en.toLowerCase().includes(q)||x.zh.includes(q));if(i<0){alert('没有找到匹配的词汇');return;}$('mode').value='all';state.index=i;visible=false;draw();});
